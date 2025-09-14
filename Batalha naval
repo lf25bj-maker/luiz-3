@@ -1,0 +1,99 @@
+#!/bin/bash
+
+# --- Configurações do Jogo ---
+DIMENSAO=5
+TAMANHO_NAVIO=3
+TABULEIRO=()
+ACERTOS=0
+
+# --- Funções do Jogo ---
+
+# Inicializa o tabuleiro com água
+inicializar_tabuleiro() {
+  for ((i=0; i<$DIMENSAO; i++)); do
+    for ((j=0; j<$DIMENSAO; j++)); do
+      TABULEIRO[$i,$j]="~"
+    done
+  done
+}
+
+# Posiciona o navio aleatoriamente
+posicionar_navio() {
+  POS_X=$((RANDOM % ($DIMENSAO - $TAMANHO_NAVIO)))
+  POS_Y=$((RANDOM % $DIMENSAO))
+  DIRECAO=$((RANDOM % 2)) # 0 = horizontal, 1 = vertical
+
+  for ((i=0; i<$TAMANHO_NAVIO; i++)); do
+    if [ $DIRECAO -eq 0 ]; then
+      NAVIO[$i,$j]=$POS_X
+      NAVIO[$i,$j]=$POS_Y
+      TABULEIRO[$((POS_X+i)),$POS_Y]="N" # 'N' para Navio (escondido)
+    else
+      TABULEIRO[$POS_X,$((POS_Y+i))]="N"
+    fi
+  done
+}
+
+# Exibe o tabuleiro (sem mostrar o navio inimigo)
+exibir_tabuleiro() {
+  echo "--- Tabuleiro ---"
+  echo "  1 2 3 4 5"
+  for ((i=0; i<$DIMENSAO; i++)); do
+    printf "%s " $((i+1))
+    for ((j=0; j<$DIMENSAO; j++)); do
+      if [ "${TABULEIRO[$i,$j]}" == "N" ]; then
+        printf "~ " # Esconde o navio
+      else
+        printf "${TABULEIRO[$i,$j]} "
+      fi
+    done
+    echo ""
+  done
+}
+
+# --- Lógica do Jogo ---
+
+# Boas-vindas
+echo "Bem-vindo à Batalha Naval!"
+echo "Tente afundar o navio de 3 espaços."
+
+inicializar_tabuleiro
+posicionar_navio
+
+# Loop principal do jogo
+while [ $ACERTOS -lt $TAMANHO_NAVIO ]; do
+  exibir_tabuleiro
+  echo ""
+  
+  read -p "Digite a coordenada X (1-5): " X
+  read -p "Digite a coordenada Y (1-5): " Y
+
+  # Ajusta para índice do array (0-4)
+  X=$((X-1))
+  Y=$((Y-1))
+
+  # Verifica se o tiro foi válido
+  if (( X < 0 || X >= $DIMENSAO || Y < 0 || Y >= $DIMENSAO )); then
+    echo "Coordenadas inválidas! Tente novamente."
+    continue
+  fi
+
+  # Verifica o resultado do tiro
+  if [ "${TABULEIRO[$X,$Y]}" == "N" ]; then
+    echo "Acertou! Continue assim."
+    TABULEIRO[$X,$Y]="X" # 'X' para Acerto
+    ACERTOS=$((ACERTOS+1))
+  elif [ "${TABULEIRO[$X,$Y]}" == "O" ] || [ "${TABULEIRO[$X,$Y]}" == "X" ]; then
+    echo "Você já atirou neste local. Tente outro."
+  else
+    echo "Errou! Foi só água."
+    TABULEIRO[$X,$Y]="O" # 'O' para Erro
+  fi
+  
+  echo ""
+done
+
+# Fim do jogo
+echo "Parabéns! Você afundou o navio inimigo!"
+echo "--- Fim de Jogo ---"
+exibir_tabuleiro
